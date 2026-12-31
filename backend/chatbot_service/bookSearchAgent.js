@@ -2,8 +2,9 @@ const { createAgent, tool } = require("langchain");
 const { z } = require("zod");
 const { ChatGoogle } = require("@langchain/google");
 const { searchbooks } = require("./booksearchFunction");
+const {initializeGridFS} = require("../config/gridFs")
 const { MemorySaver } = require("@langchain/langgraph");
-
+const {deleteBook} = require("../chatbot_service/deleteBooksFunction")
 const connectDB = require("../config/db")
 require("dotenv").config({ path: require("path").resolve(__dirname, "../.env") });
 
@@ -31,17 +32,37 @@ const searchBooksTool = tool(
     }
 );
 
+const deleteBooksTool = tool(
+    async ({bookId}) => {
+        try{
+            const result = await deleteBook(bookId);
+            return result;
+        }catch(error)
+        {
+            return error.message
+        }
+    },
+    {
+        name: "delete_books",
+        description: "Delete the books by using bookId. To get the bookId for the particular book you can use search_books tool because the search_book tool result include the books information(bookId also)",
+        schema: z.object({
+              bookId: z.string().describe("The ID of the book")
+        })
+    }
+);
+
 const bookSearchAgent = createAgent({
     model: new ChatGoogle(process.env.GOOGLE_MODEL || "gemini-2.5-flash", {
         temperature: 0
     }),
-    tools: [searchBooksTool],
+    tools: [searchBooksTool,deleteBooksTool],
     checkpointer: new MemorySaver(),
-    systemPrompt: "You help users search the library catalog. Use the search_books tool for catalog questions. Summarize matching books clearly and do not claim details that were not returned by the tool. If the user has not given enough search criteria, ask a brief follow-up question. Do not mention rented amount in response but mention the available book amount"
+    systemPrompt: "You help users with the library catalog. Use search_books to find books for catalog questions. Summarize matching books clearly and do not claim details that were not returned by the tool. If the user has not given enough search criteria, ask a brief follow-up question. Do not mention rented amount; but mention the available book amount. Use delete_books only when the user explicitly asks to delete a book. Before deleting, use search_books to identify the requested book and obtain its bookId. If the search returns multiple possible matches or does not clearly identify the intended book, ask the user which book they mean. Never guess a bookId. After calling delete_books, report the tool result accurately."
 });
 
 const askBookSearchAgent = async (message, threadId) => {
     await connectDB()
+    initializeGridFS()
     if (typeof threadId !== "string" || threadId.trim().length === 0) {
         throw new Error("A threadId is required to keep conversation memory.");
     }
@@ -54,7 +75,7 @@ const askBookSearchAgent = async (message, threadId) => {
     return lastMessage.content;
 };
 
-const answer = askBookSearchAgent("Is the spiderman book is available","1234").then((res)=>{
+const answer = askBookSearchAgent("Can you delete the book realted to the marvel comics","1234").then((res)=>{
     console.log(res)
 })
 

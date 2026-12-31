@@ -27,22 +27,22 @@ const searchbooks = async(search,category,format,availability) =>{
     //validate categoy
     if(category && typeof category != "string")
     {
-        return "Invalid category"
+        throw new Error("Invalid category")
     }
     //validate format
     if(format && typeof format != "string")
     {
-        return "Invalid format"
+        throw new Error("Invalid format")
     }
     //validate category
     if(category && !allowedCategories.includes(category.trim().toLowerCase()))
     {
-        return "Invalid category"
+        throw new Error("Invalid category")
     }
     //validate format
     if(format && !allowedFormats.includes(format.trim().toLowerCase()))
     {
-        return "Invalid format"
+        throw new Error("Invalid format")
     }
 
     // Filter by category
@@ -60,7 +60,7 @@ const searchbooks = async(search,category,format,availability) =>{
     if (availability === "available") {
         query.availableCopiesCount = { $gt: 0 };
     } else if (availability && availability !== "all") {
-        return "Invalid availability status"
+        throw new Error("Invalid availability status")
     }
     
 
