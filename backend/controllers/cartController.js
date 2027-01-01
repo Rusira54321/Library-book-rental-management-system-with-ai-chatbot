@@ -1,4 +1,3 @@
-
 const cartService = require("../services/cartService");
 
 // Get cart items
