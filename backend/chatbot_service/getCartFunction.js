@@ -30,4 +30,4 @@ const getCartService = async (userId,guestId) => {
 };
 
 
-module.exports = getCartService
+module.exports = {getCartService,getCartOwner,getOrCreateCart}
