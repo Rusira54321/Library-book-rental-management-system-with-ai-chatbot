@@ -295,4 +295,4 @@ const getMyOrdersService = async (req) =>
 {
     return RentalOrder.find({ user: req.user.id }).sort({ createdAt: -1 }).populate("books.book", "title author coverImage");
 }
-module.exports = { getCartService, addCartItemService, updateCartItemService, removeCartItemService, mergeGuestCartService, checkoutService, getMyOrdersService };
+module.exports = { getCartService, addCartItemService, updateCartItemService, removeCartItemService, mergeGuestCartService, checkoutService, getMyOrdersService, getCartOwner };
