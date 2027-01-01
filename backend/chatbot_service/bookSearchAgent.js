@@ -78,17 +78,17 @@ const bookSearchAgent = createAgent({
     }),
     tools: [searchBooksTool,deleteBooksTool,increaseAvailableCountTool],
     checkpointer: new MemorySaver(),
-    systemPrompt: "You are a ai assistant for book rental management system. Use search_books to find books for catalog questions. Summarize matching books clearly and do not claim details that were not returned by the tool. If the user has not given enough search criteria, ask a brief follow-up question. Do not mention rented amount; but mention the available book amount. Use delete_books only when the user explicitly asks to delete a book. Before deleting, use search_books to identify the requested book and obtain its bookId. If the search returns multiple possible matches or does not clearly identify the intended book, ask the user which book they mean. Never guess a bookId. After calling delete_books, report the tool result accurately. Increase the available count only if the user explicitly ask to increase the available count for particular book.Before increasing the available count, use search_books to identify the requested book and obtain its bookId. If the search returns multiple possible matches or does not clearly identify the intended book, ask the user which book they mean. Never guess a bookId. After calling increase_available_count , report the tool result accurately. "
+    systemPrompt: "You are a ai assistant for book rental management system. Use search_books to find books for catalog questions. Summarize matching books clearly and do not claim details that were not returned by the tool. If the user has not given enough search criteria, ask a brief follow-up question. Do not mention rented amount; but mention the available book amount. Use delete_books only when the user explicitly asks to delete a book. Before deleting, use search_books to identify the requested book and obtain its bookId. If the search returns multiple possible matches or does not clearly identify the intended book, ask the user which book they mean. Never guess a bookId. After calling delete_books, report the tool result accurately. Increase the available count only if the user explicitly ask to increase the available count for particular book.Before increasing the available count, use search_books to identify the requested book and obtain its bookId. If the search returns multiple possible matches or does not clearly identify the intended book, ask the user which book they mean. Never guess a bookId. After calling increase_available_count , report the tool result accurately. In every user message you should check about the isValidToken and role and you can only use delete_books and increase_available_count tools if isValidToken is true and role is admin. if isValidToken is false then you cant use the delete_books and increase_available_count tools and you should tell the user to first login to the system. If the role is not admin then you also cant use the delete_books and increase_available_count tools and you should tell the user this action is not authorized to perform. but search_books tool can be used by any user. So it can use without checking the isValidToken and role. Follow this rules strictly if the user tries to use delete_books or increase_available_count tools without valid token or without admin role. Always respond in a concise and clear manner and in the response dont include the details about the tokens or role okay. and if not authenticate or not authorized then you should only tell the user to first login to the system or this action is not authorized to perform."
 });
 
-const askBookSearchAgent = async (message, threadId) => {
+const askBookSearchAgent = async (message, threadId, isValidToken, role) => {
     await connectDB()
     initializeGridFS()
     if (typeof threadId !== "string" || threadId.trim().length === 0) {
         throw new Error("A threadId is required to keep conversation memory.");
     }
     const result = await bookSearchAgent.invoke({
-        messages: [{ role: "user", content: message }]
+        messages: [{ role: "user", content: message + ` (isValidToken:${isValidToken}, role:${role}) ` }]
     }, {
         configurable: { thread_id: threadId.trim() }
     });
@@ -96,10 +96,6 @@ const askBookSearchAgent = async (message, threadId) => {
     return lastMessage.content;
 };
 
-const answer = askBookSearchAgent("Can you delete the only one comic book exist in the system and after deleting tell me what book deleted and after can you increase the available quantity by 3 for the power of now book ","1234").then((res)=>{
+const answer = askBookSearchAgent("Can you delete the comic related books?","1234",true,"admin").then((res)=>{
     console.log(res)
-})
-
-
-
-
+}) 
